@@ -132,9 +132,10 @@ Blocks.DATA = [[...]]      -- 6 字符/事件
 
 ### 5.3 人声
 
-- `Player:PlayMusic(pid, musicid, volume, pitch, isLoop)`；`StopMusic(pid, musicid)`；`PauseMusic(pid, musicid, pause)`。
+- `Player:PlayMusic(pid, musicId:string, volume, pitch, isLoop)`；`StopMusic(pid, musicId)`；`PauseMusic(pid, musicId, pause)`。官方 1.54 资料确认 `musicId` 类型为 string。
 - ID 候选顺序：原始值 → 去前缀数字字符串 → `tonumber(digits)`；记录实际成功 ID，停止用同一个。
-- 音量按用户要求可高于 100，但需提示部分版本可能钳制到 100。
+- 启动延迟默认 0.05s：人声偏慢改 0，偏快调大。
+- 音量按用户要求可高于 100（如 250），但需提示部分版本可能钳制到 100 或破音。
 - 人声与电路同时启动会有几十~几百毫秒差，`VOCAL_START_DELAY_SEC` 用来对齐。
 
 ### 5.4 自动寻路
@@ -151,6 +152,15 @@ Blocks.DATA = [[...]]      -- 6 字符/事件
 - `Player:RotateCamera` 是相对旋转，逐帧调用会持续叠加导致转圈。
 - `Player:SetCameraPosTransformTo` 传世界坐标，传小偏移会把镜头送到世界原点附近。
 - 如需运镜，必须使用 `SetCameraRotTransformTo` 绝对角度并允许一键关闭。
+
+### 5.6 官方 API 1.54 组件结构
+
+3.0 脚本以 `assets/official_api_1.54/迷你世界3.0_api_1.54.txt` 为准：
+
+- `local Script = {}`；`Script.propertys` 声明配置面板属性；`Script.openFnArgs` 声明开放给触发器/其他组件的函数指令。
+- 组件表除 `propertys`/`openFnArgs` 外只能放函数；所有数据初始化在 `OnStart` 中完成；函数与变量用 `local`。
+- 常规开发优先 ✅/🟢 接口；🟡 权限不足不用；🔴 内部 API（如权限表中标注特殊脚本文件的 `SetBlockAll`）不用，改用 🟢 的 `CreateBlock/ReplaceBlock/DestroyBlock`。
+- 旧参考模板尚未完成该迁移，新脚本必须直接按组件结构生成。
 
 ## 6. 构建
 

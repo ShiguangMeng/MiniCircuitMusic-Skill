@@ -21,8 +21,10 @@
 | 点总控没有电路声 | 415 没放成功；或 2.0 电路未生成/开关位不对 | 看聊天框 `415放置成功/失败`；核对开关位 `origin + SWITCH_Z` |
 | 人声没声音 | `VOCAL_MUSIC_ID` 为空或不是 3.0 音乐资源 ID；ID 类型不匹配；之前误点人声开关导致 `vocalOn=false` | 看聊天框 `人声播放失败：...`；脚本会尝试原始/数字字符串/数字；每次总控播放会强制 `vocalOn=true` |
 | 人声播到一半停了 | 探测点瞬时读不到 703，旧版立刻 `stopVocal` | 现改为连续 20 次（约 1 秒）失效才停播；仍停可检查玩家是否离开探测点所在区块 |
-| 人声比音乐快 | 人声启动无延迟或延迟偏小 | 调大 `VOCAL_START_DELAY_SEC`（如 0.15 → 0.20） |
-| 人声比音乐慢 | 延迟偏大 | 调小 `VOCAL_START_DELAY_SEC` |
+| 人声比音乐快 | 人声启动无延迟或延迟偏小 | 调大 `VOCAL_START_DELAY_SEC` |
+| 人声比音乐慢 | 延迟偏大 | 调小 `VOCAL_START_DELAY_SEC`（当前默认 0.05，可降到 0） |
+| 人声播到一半消失/切歌后没声 | 旧版探测点瞬时失效即 `stopVocal`，或重新播放前 `vocalOn` 为 false | 连续 20 次失效才停播；每次总控播放强制 `vocalOn=true` |
+| 停止人声后仍在响 | 播放时用了备用 ID，停止用了原始 ID | 记录 `vocalPlayedId`，停止用实际成功 ID |
 | 人声太小/太大 | `VOCAL_VOLUME` 不合适 | 调整音量；若 >100 无效，说明版本钳制到 100【待确认】 |
 | 人声停止后还在响 | 播放成功用了备用 ID，停止却用原始 ID | 现记录 `vocalPlayedId`，停止用实际成功 ID |
 | 自动寻路没生效 | UI 内脚本限制 `Actor:SetPosition` | 看聊天框“自动寻路未生效”；把寻路/移动逻辑移到 3.0 世界脚本 |
@@ -46,14 +48,26 @@
 | 镜头传送到未知区域/不加载 | 把世界坐标当偏移或把偏移当世界坐标传 `SetCameraPosTransformTo` | 关闭运镜；如必须开，位置传世界坐标且锚定玩家附近 |
 | 玩家还能转视角/视角被锁 | `SetCameraRotMode(NoTurn)` 在 UI 内脚本环境可能受限 | 默认关闭运镜即可；若需锁定视角，移到世界脚本并实机验证【待确认】 |
 
-## 5. 粒子特效（已移除）
+## 5. 3.0 官方 API 与组件结构
+
+| 症状 | 原因 | 处理 |
+|---|---|---|
+| 组件报错“定义的表中不能有非函数字段，初始化数据在 OnStart 中执行” | 在 `Script` 表上挂了普通数据字段，或顶层直接初始化 | 组件表只保留 `propertys`、`openFnArgs` 和函数；数据放局部变量并在 `OnStart` 初始化 |
+| 触发器里找不到自定义函数 | 没写 `Script.openFnArgs` | 把需要给触发器/其他组件调用的函数写进 `Script.openFnArgs`，并声明 `displayName/params/returnType` |
+| 接口报权限不足/不存在 | 用了 🟡/🔴 内部接口，或凭记忆写了资料里没有的函数 | 查 `assets/official_api_1.54/接口库（接口权限情况）.lua` 与总表；优先 ✅/🟢；🔴 如 `SetBlockAll` 改用 `CreateBlock/ReplaceBlock/DestroyBlock` |
+| `PlayMusic` 不认数字 ID 或报类型错误 | 官方签名 `musicId:string` | 优先传原始字符串；脚本保留数字兜底但以资料为准 |
+| 查到 `Block:GetBlockID` 返回多个值导致判断错 | 总表 `GetBlockID(x,y,z,worldId)` 直接返回 `id:number` | 按单返回值使用；不要写 `local r,id = Block:GetBlockID(...)` |
+| 3.0 接口与 2.0 混淆 | 3.0 大写开头、2.0 小写开头 | 2.0 逻辑只留在 2.0 脚本；3.0 只查 1.54 资料 |
+| 旧参考模板直接粘贴后不符合组件结构 | 参考模板是 1.54 资料到手前的版本 | 先按 `references/official-api-1.54.md` 加 `propertys/openFnArgs` 并替换内部权限接口，再交付 |
+
+## 6. 粒子特效（已移除）
 
 | 症状 | 原因 | 处理 |
 |---|---|---|
 | 粒子完全不显示 | `World:PlayParticle` 只有 4 个参数，旧版按 7 参数调用失败 | 粒子已取消交付；如恢复，必须用 `PlayParticle(pos, pid, ptime, scale)` |
 | 粒子出现但位置不对 | 舞台中心/特效 ID 配置错误 | 特效 ID 必须是地图特效表真实 ID；中心跟随玩家或指定坐标 |
 
-## 6. 构建与模拟
+## 7. 构建与模拟
 
 | 症状 | 原因 | 处理 |
 |---|---|---|
