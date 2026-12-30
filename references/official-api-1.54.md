@@ -86,6 +86,8 @@ return Script
 - 不能使用 `loadstring/load/require/dofile/loadfile` 等符号。
 - 仅需要被触发器/其他组件调用的函数才写进 `openFnArgs`；内部函数不开放。
 - 属性类型参考 `Mini.Number / Mini.String / Mini.Bool / Mini.Color / Mini.Enum / Mini.Array / Mini.CustomData / Mini.Picture`，具体以总表为准。
+- **属性默认值不覆盖已保存值**：`propertys.default` 只在没有保存值时生效；修改脚本默认值后，编辑器里旧组件仍可能保留旧值。启动日志打印生效配置，必要时自动识别并提示同步属性。
+- **按钮绑定**：`AddTriggerEvent(TriggerEvent.UIButtonClick, self.OnBoundClick, "元件ID")` 为官方资料示例用法，只有该元件点击触发；`event.uielement` 可做通用匹配但不保证与配置字符串完全相等，需 `trimStr` 并打印实际 ID 便于排查。两类回调同时注册时用标记防止一次点击重复触发。
 
 ## 本项目已核实的关键接口
 
@@ -100,7 +102,7 @@ return Script
 | `Block:SetBlockAll` | `(x, y, z, blockid, data, worldId, btrigger)` | 权限表同时出现 🟢 与 🔴 内部 API，常规组件优先改用 CreateBlock/ReplaceBlock |
 | `CustomUI:SetText` | `(playerId, uiId, elementId, text, ...)` | 以总表完整参数为准 |
 | `CustomUI:ShowElement` / `HideElement` | `(playerId, uiId, elementId, effectid, time)` | 以总表为准 |
-| `self:AddTriggerEvent` | `(TriggerEvent.xxx, callback)` | 在 OnStart 注册 |
+| `self:AddTriggerEvent` | `(TriggerEvent.xxx, callback)`；UIButtonClick 官方示例带第三参 `(TriggerEvent.UIButtonClick, callback, elementId)` | 在 OnStart 注册；按钮优先专属绑定第三参 elementId + 通用回调兜底 |
 | `self:DoPeriodicTask` | `(fn, interval, delay, count)` | 参数为回调、间隔秒、延迟秒、次数 |
 | `Chat:SendSystemMsg` | `(str)` | 界面内脚本环境可能不可用【待确认】 |
 

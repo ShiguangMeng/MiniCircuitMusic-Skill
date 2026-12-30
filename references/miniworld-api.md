@@ -64,16 +64,20 @@ return Script
 - `CustomUI:HideElement(...)`
 - `CustomUI:SetFontSize / SetColor`
 - 事件：`TriggerEvent.UIShow`、`TriggerEvent.UIButtonClick`、`TriggerEvent.UIHide`
-- 按钮事件字段：`CustomUI, content, customdata, eventobjid, x,y,z, uielement, eventworldid`；用 `event.uielement` 区分按钮。
+- 按钮事件字段：`CustomUI, content, customdata, eventobjid, x,y,z, uielement, eventworldid`；可用 `event.uielement` 区分按钮。
+- **按钮绑定实测**：`event.uielement` 与属性字符串直接 `==` 容易因格式/空格/子元件/属性空失败；优先用官方第三参：
+  `self:AddTriggerEvent(TriggerEvent.UIButtonClick, self.OnBoundClick, CFG.btnPlay)`；
+  同时保留不带第三参的通用回调做 `trimStr` 匹配兜底与日志（打印实际 `uielement` 与配置 ID）；用 `clickHandled` 防止一次点击被两个回调触发两次。
 
 ### 3.2 方块与玩家
 
-- `Block:GetBlockID(x,y,z,worldId)` → 直接返回 number（702/703）。
+- `Block:GetBlockID(x,y,z,worldId)` → 直接返回 number（702/703）；未加载区块可能返回 0。
 - `Block:SetBlockAll(x,y,z,blockid,data,worldId,btrigger)`：签名已核实，但权限表同时出现 🟢 与 🔴 内部 API 标注；常规组件优先用 🟢 的 `Block:CreateBlock` / `Block:DestroyBlock` / `Block:ReplaceBlock`，使用前查权限表【待确认】。
+- 远端区块未加载时 `ReplaceBlock/SetBlockAll` 会静默失败；必须先传送再等片刻（3.0 用 `DoPeriodicTask` 等 2 个周期）再写块/读块。
 - `Block:GetBlockPowerStatus(x, y, z, worldId)`
 - `Actor:GetPosition(pid)`、`Actor:SetPosition(pid, x,y,z)`（UI 内脚本可能受限）
-- `Actor:SetAttr(pid, RoleAttr.WalkSpeed/RunSpeed/FlySpeed, n)`
-- `Player:ChangPlayerMoveType(pid, MoveType.Flying/Walking)`（注意拼写 `Chang`）
+- `Actor:SetAttr(pid, RoleAttr.WalkSpeed/RunSpeed/FlySpeed, n)`：有地板走路时写 `WalkSpeed/RunSpeed`；停止恢复默认速度并保持走路。
+- `Player:ChangPlayerMoveType(pid, MoveType.Flying/Walking)`（注意拼写 `Chang`）：有地板场景只在开始时切 `Walking` 一次，停止保持走路；不要每帧重复切。
 - `World:GetAllPlayers(1)`
 - `Chat:SendSystemMsg(str)`（UI 内脚本可能不可用【待确认】）
 
@@ -104,3 +108,12 @@ return Script
 - 3.0 界面内脚本与 3.0 世界脚本权限可能不同；交付说明要给出接口失败时的降级/迁移方案。
 - 单个脚本体积敏感；谱面用定宽 base36 压缩，模板内联后约 70~90KB。
 - 调试日志优先 `print`；`Chat:SendSystemMsg` 在 UI 内脚本可用性未确认【待确认】。
+
+## 5. 组件属性与实机踩坑
+
+- 脚本里改 `propertys.default` **不会覆盖编辑器组件里已保存的旧属性值**（例如旧默认 `circuitDir=1`、`originY=64`）。交付前必须让用户在组件属性面板核对；脚本启动时应打印实际生效配置，并可用采样 PROBES 自动识别真实原点/朝向。
+- 改完属性后必须重新进出地图/重载脚本，`OnStart` 才会用新值。
+- 按钮事件属性与 `event.uielement` 的字符串可能不一致；用专属绑定第三参 elementId 最稳，同时保留通用匹配与诊断日志。
+- 2.0 `g` 分段铺装时玩家会被传送到当前段；如果把所有附属建筑放第 1 段，远端结构会因未加载静默丢失——按分段就近生成。
+- 3.0 启动必须先让玩家到起点并等区块加载，否则远处 415 放置失败、探针读不到 703、自动寻路永远不激活。
+- 清空 `c` 依赖同一原点/朝向与同一份 CFG 开关；改几何参数或版本后旧残留需用旧脚本清掉。

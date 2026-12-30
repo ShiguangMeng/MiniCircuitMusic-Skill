@@ -89,6 +89,8 @@ CH_KICK, CH_SNARE, CH_HAT, CH_BASS, CH_CHORD, CH_VOICE, CH_GUITAR, CH_OTHER = 1,
 DRUM_MAP = {
     35: CH_KICK, 36: CH_KICK,
     38: CH_SNARE, 40: CH_SNARE, 39: CH_SNARE,
+    41: CH_SNARE,                    # Low Floor Tom 归入军鼓组（China-X 鼓轨出现 5 次）
+    63: CH_SNARE, 64: CH_SNARE,      # Hi/Low Conga 归入军鼓组（China-X 各出现 6 次）
     42: CH_HAT, 44: CH_HAT, 46: CH_HAT, 51: CH_HAT, 53: CH_HAT, 59: CH_HAT, 54: CH_HAT,
     49: CH_HAT, 57: CH_HAT,          # crash 归入镲组，视觉上做全弧闪
 }
@@ -97,19 +99,37 @@ def track_channel(name, ch):
     n = name.lower()
     if 'drum' in n or ch == 9:
         return 'DRUM'
-    if 'piano' in n:
+    if 'piano' in n or '钢琴' in n:
         return CH_CHORD
-    if 'bass' in n:
+    if 'bass' in n or '贝斯' in n:
         return CH_BASS
     if 'choir' in n or 'vocal' in n or '人声' in n:
         return CH_VOICE
     if 'piccolo' in n or 'flute' in n:
         return CH_VOICE
-    if 'guitar' in n:
+    if 'guitar' in n or '吉他' in n:
         return CH_GUITAR
     if 'string' in n or 'pad' in n or 'ensemble' in n:
         return CH_OTHER
     return CH_OTHER
+
+# China-X：只有一条钢琴轨（旋律+和弦+低音全在同一轨），按音域拆三组：
+#   低音 <= 58 (F#2..A#3)  -> 贝斯组 ch=4，布局 side=-12
+#   中音 60..72 (C4..C5)   -> 和弦组 ch=5，布局 side=22
+#   高音 >= 73 (C#5 及以上) -> 主旋律组 ch=6，布局 side=0（贴近玩家）
+PIANO_BASS_MAX, PIANO_CHORD_MAX = 58, 72
+
+def note_channel(name, note):
+    n = name.lower()
+    if 'drum' in n or '鼓' in n:
+        return 'DRUM'
+    if 'piano' in n or '钢琴' in n:
+        if note <= PIANO_BASS_MAX:
+            return CH_BASS
+        if note <= PIANO_CHORD_MAX:
+            return CH_CHORD
+        return CH_VOICE
+    return track_channel(name, 0)
 
 # 降采样窗口（毫秒）。窗口内只保留"最高音 + 最低音"，保住和弦轮廓。
 DOWNSAMPLE_MS = {
@@ -125,8 +145,8 @@ def build_events(tracks, t2s):
     for tr in tracks:
         if not tr['ons']:
             continue
-        ch = track_channel(tr['name'], 0)
         for tick, note, vel in tr['ons']:
+            ch = note_channel(tr['name'], note)
             ms = int(round(t2s(tick) * 1000))
             if ch == 'DRUM':
                 c = DRUM_MAP.get(note)

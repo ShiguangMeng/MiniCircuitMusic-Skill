@@ -79,9 +79,13 @@ Script.propertys = {
     boostOnPlay = {
         type = Mini.Bool,
         default = true,
-        displayName = "临时飞行加速",
+        displayName = "播放时自动调速",
     },
 }
+
+-- 注意：
+-- 1) propertys.default 不会覆盖编辑器里已保存的旧属性值，启动时打印实际生效值；
+-- 2) 按钮绑定优先用 AddTriggerEvent 第三参 elementId，同时保留通用回调兜底 + 去重。
 
 -- ======================== 开放给触发器/其他组件的函数指令 ========================
 Script.openFnArgs = {
@@ -111,13 +115,28 @@ local state = {
 function Script:OnStart()
     -- 初始化状态，注册事件与周期任务
     self:AddTriggerEvent(TriggerEvent.UIButtonClick, self.OnUIButtonClick)
+    if self.btnPlay and self.btnPlay ~= "" then
+        pcall(function()
+            self:AddTriggerEvent(TriggerEvent.UIButtonClick, self.OnBoundPlayClick, self.btnPlay)
+        end)
+    end
     self:DoPeriodicTask(self.OnPoll, 0.05)
 end
 
+local clickHandled = false
+
+function Script:OnBoundPlayClick(event)
+    -- 专属绑定：不再比对 event.uielement，直接处理
+    if clickHandled then return end
+    clickHandled = true
+    if state.playing then self:StopShow() else self:StartShow() end
+end
+
 function Script:OnUIButtonClick(event)
-    if not event then return end
+    if not event or clickHandled then return end
     local elem = event.uielement
     if elem == self.btnPlay then
+        clickHandled = true
         if state.playing then
             self:StopShow()
         else
@@ -126,18 +145,23 @@ function Script:OnUIButtonClick(event)
     elseif elem == self.btnVocal then
         state.vocalOn = not state.vocalOn
         -- 注意：PauseMusic / PlayMusic 参数以 1.54 总表为准
+    else
+        -- 建议：打印 event.uielement 实际值与 self.btnPlay，便于排查填错/空格/子元件
     end
 end
 
 function Script:OnPoll()
+    clickHandled = false
     -- 每 0.05 秒：探测 702/703 进度、更新歌词、自动寻路、检查人声
 end
 
 -- ======================== 开放指令实现 ========================
 function Script:StartShow()
-    -- 1) 在推算开关位放置 415（优先使用权限表 🟢 接口，不要用 🔴 内部 API）
-    -- 2) 播放人声：Player:PlayMusic(pid, self.vocalMusicId, self.vocalVolume, 1.0, false)
-    -- 3) 开启自动寻路/临时飞行加速
+    -- 1) 先传送到走道起点并等 2 个周期让区块加载（避免远处写 415 失败）
+    -- 2) 采样 PROBES 的 702/703 自动识别原点/朝向（属性旧值可能过期）
+    -- 3) 在推算开关位放置 415（优先使用权限表 🟢 接口），并打印实际坐标
+    -- 4) 播放人声：Player:PlayMusic(pid, self.vocalMusicId, self.vocalVolume, 1.0, false)
+    -- 5) 有地板：ChangPlayerMoveType(pid, MoveType.Walking) + WalkSpeed/RunSpeed；无地板才飞行
     state.playing = true
     return true
 end
@@ -145,7 +169,7 @@ end
 function Script:StopShow()
     -- 1) 拆除 415
     -- 2) 停止人声：Player:StopMusic(pid, state.vocalPlayedId or self.vocalMusicId)
-    -- 3) 恢复玩家速度/飞行状态
+    -- 3) 恢复默认速度；有地板保持走路模式
     state.playing = false
     return true
 end

@@ -4,8 +4,8 @@
 产出可直接粘贴到迷你世界编辑器的单文件。
 
 产物（miniworld/ 下不带 .tpl 的文件）：
-  ugc2_MusicBlocks_CallYourName.lua   2.0 电路生成器（只负责生成音乐电路 + y 放 415）
-  ugc3_UI_CallYourName.lua            3.0 界面内脚本（歌词 UI + 人声/电路播放控制 + 临时飞行加速）
+  ugc2_MusicBlocks_CallYourName.lua   2.0 电路生成器（铺音乐电路 + 透明玻璃地板 + y 放 415）
+  ugc3_UI_CallYourName.lua            3.0 界面组件脚本（总控 415 播放/停止 + 自动寻路 + 临时飞行加速）
 
 占位符：
   --@@BLOCKS@@   注入 blocks_CallYourName.lua

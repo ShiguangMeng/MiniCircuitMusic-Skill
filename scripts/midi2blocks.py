@@ -30,8 +30,8 @@ MIDI -> 迷你世界「音符块矩阵」生成器
 import os, sys, argparse, collections, math
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from midi2lua import parse_midi, track_channel, DRUM_MAP, CH_KICK, CH_SNARE, CH_HAT, \
-    CH_BASS, CH_CHORD, CH_VOICE, CH_GUITAR, CH_OTHER
+from midi2lua import parse_midi, track_channel, note_channel, DRUM_MAP, CH_KICK, CH_SNARE, CH_HAT, \
+    CH_BASS, CH_CHORD, CH_VOICE, CH_GUITAR, CH_OTHER, PIANO_BASS_MAX, PIANO_CHORD_MAX
 
 B36 = '0123456789abcdefghijklmnopqrstuvwxyz'
 
@@ -73,15 +73,26 @@ def pick_window(tracks, size=SEM_COUNT):
             hist[note] += 1
     if not hist:
         return 60
+    # 窗口 [base-12, base+47] 要覆盖最低音则 base <= min+12，要覆盖最高音则 base >= max-47
+    lo = max(hist) - 47
+    hi = min(hist) + 12
+    if lo <= hi:
+        best_base, best_hit = lo, -1
+        for base in range(lo, hi + 1):
+            hit = sum(v for n, v in hist.items() if base - 12 <= n <= base + 47)
+            if hit > best_hit:
+                best_base, best_hit = base, hit
+        return best_base
+    # 跨度超过 60 半音时没有完美窗口，全局扫描取命中最多
     best_base, best_hit = 60, -1
-    for base in range(min(hist) + 12, max(hist) - 47 + 1):
+    for base in range(min(hist), max(hist) + 1):
         hit = sum(v for n, v in hist.items() if base - 12 <= n <= base + 47)
         if hit > best_hit:
             best_base, best_hit = base, hit
     return best_base
 
 
-def build(matrix_cols, total_ms, t2s, tracks, base_note, cell_ms=0):
+def build(matrix_cols, total_ms, tracks, base_note, cell_ms=0):
     """扫全部轨道 -> {(col,row): (prio, ch)} + {(col,ch): True}"""
     cells = {}       # (col,row) -> (prio, ch)
     drums = {}       # (col,ch) -> True（同一 0.1s 格内鼓的三种音色各留一个）
@@ -92,13 +103,14 @@ def build(matrix_cols, total_ms, t2s, tracks, base_note, cell_ms=0):
     for tr in tracks:
         if not tr['ons']:
             continue
-        ch = track_channel(tr['name'], 0)
+        t2s = tr['t2s']                     # 每条分轨用自己文件的 tempo 表换算
         for tick, note, vel in tr['ons']:
+            ch = note_channel(tr['name'], note)
             ms = int(round(t2s(tick) * 1000))
             if cell_ms > 0:
-                col = int(round(ms / float(cell_ms)))
+                col = int(math.floor(ms / float(cell_ms) + 0.5))
             else:
-                col = int(round(ms * matrix_cols / float(total_ms)))
+                col = int(math.floor(ms * matrix_cols / float(total_ms) + 0.5))
             if col >= matrix_cols:
                 col = matrix_cols - 1
             if ch == 'DRUM':
@@ -152,41 +164,57 @@ def encode(cells, drums):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('mid', nargs='?')
+    ap.add_argument('mids', nargs='+', help='一个或多个 .mid（分轨文件会合并成同一首曲子）')
     ap.add_argument('--grid', type=int, default=2,
                     help='每拍切几列：1=四分 2=八分(默认) 4=十六分')
     ap.add_argument('--cell-ms', type=int, default=0,
                     help='按毫秒网格切列（如 100 = 每 0.1 秒一列，对应一根默认档延时器），优先于 --grid')
     ap.add_argument('--base', type=int, default=None,
-                    help='映射到半音 0 的 MIDI 音（默认自动取覆盖率最高的 60 半音窗口）')
+                    help='映射到半音 0 的 MIDI 音（China-X 定为 45：保高音旋律，仅 23 个超高音整八度下折；'
+                         'auto 会自动选 40，导致 G#5 等 194 个高音下折）')
     ap.add_argument('--outdir',
                     default=os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
                                          'miniworld', 'src'))
     ap.add_argument('--name', default='CallYourName')
     a = ap.parse_args()
 
-    if not a.mid:
-        raise SystemExit('需要指定一个 .mid 文件')
-
-    fmt, div, tracks, tempos, t2s = parse_midi(a.mid)
-    total_ticks = max([e[0] for tr in tracks for e in tr['ons']] + [0])
-    total_ms = int(round(t2s(total_ticks) * 1000))
+    # 多个分轨 MIDI 分别解析：各自的 tick->秒 换算可能不同，不能混用同一个 t2s
+    tracks = []
+    total_ms = 0
+    total_ticks_max = 0
+    for path in a.mids:
+        fmt, div, tks, tempos, t2s = parse_midi(path)
+        for tr in tks:
+            tr['t2s'] = t2s
+            tracks.append(tr)
+        ticks = max([e[0] for tr in tks for e in tr['ons']] + [0])
+        ms = int(round(t2s(ticks) * 1000))
+        if ms > total_ms:
+            total_ms = ms
+        if ticks > total_ticks_max:
+            total_ticks_max = ticks
 
     # 拍长：取全曲加权平均（有变速时按时间占比加权）
-    tpq = div
-    beats = total_ticks / float(tpq)
+    beats = total_ticks_max / float(div) if div else 0
     sec_per_beat = (total_ms / 1000.0) / beats if beats else 0.5
     if a.cell_ms > 0:
         cols = int(math.ceil(total_ms / float(a.cell_ms)))
     else:
         cols = int(round(beats * a.grid))
 
-    print('source      :', os.path.basename(a.mid))
+    print('source      :', ', '.join(os.path.basename(p) for p in a.mids))
     print('duration    : %.3f s' % (total_ms / 1000.0))
     print('tracks      :')
     for tr in tracks:
-        print('   %-18s ons=%d  -> ch=%s' % (tr['name'] or '(无名)', len(tr['ons']),
-                                             track_channel(tr['name'], 0)))
+        if not tr['ons']:
+            continue
+        n = (tr['name'] or '').lower()
+        if 'drum' in n or '鼓' in n:
+            label = 'DRUM'
+        else:
+            dist = collections.Counter(note_channel(tr['name'], note) for _, note, _ in tr['ons'])
+            label = ' '.join('ch%d:%d' % (k, dist[k]) for k in sorted(dist))
+        print('   %-22s ons=%d  -> %s' % (tr['name'] or '(无名)', len(tr['ons']), label))
     print('beats       : %.1f   sec/beat=%.3f  (~%.1f BPM)' % (
         beats, sec_per_beat, 60.0 / sec_per_beat if sec_per_beat else 0))
     if a.cell_ms > 0:
@@ -196,7 +224,7 @@ def main():
 
     base = a.base if a.base is not None else pick_window(tracks)
 
-    cells, drums, skipped, folded, zone = build(cols, total_ms, t2s, tracks, base, a.cell_ms)
+    cells, drums, skipped, folded, zone = build(cols, total_ms, tracks, base, a.cell_ms)
     data, n = encode(cells, drums)
     print('pitch window: base=%d  覆盖 MIDI %d..%d' % (base, base - 12, base + 47))
     print('cells       : %d  (折八度 %d 次, 丢弃 %d 个过低音)' % (len(cells), folded, skipped))
@@ -213,7 +241,8 @@ def main():
     lua.append('-- 总时长 %.3fs ｜ %d 列 ｜ %d 个方块事件 ｜ 60 半音 + 1 条鼓轨' % (
         total_ms / 1000.0, cols, n))
     lua.append('-- 每事件定宽 6 字符 = dt(3位base36,列增量) + row(2位base36,音高行) + ch(1位)')
-    lua.append('-- ch 1/2/3 = 底鼓/军鼓/镲（row 恒 00）；ch 4..8 = 贝斯/钢琴/人声/吉他/其他')
+    lua.append('-- ch 1/2/3 = 底鼓/军鼓/镲（row 恒 00）；ch 4=贝斯(钢琴<=%d) 5=和弦(%d..%d) 6=主旋律(>=%d)' % (
+        PIANO_BASS_MAX, PIANO_BASS_MAX + 1, PIANO_CHORD_MAX, PIANO_CHORD_MAX + 1))
     lua.append('-- ============================================================')
     lua.append('local Blocks = {}')
     lua.append('Blocks.TOTAL_MS = %d' % total_ms)

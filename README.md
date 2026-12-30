@@ -1,36 +1,38 @@
 # MiniCircuitMusic-Skill
 
-迷你世界音乐地图制作 Skill：把 MIDI 与分轨人声做成 **2.0 音乐电路生成器** + **3.0 组件脚本（歌词 UI / 人声播放 / 总控 / 自动寻路 / 临时飞行加速）**。
+迷你世界音乐地图制作 Skill：把 MIDI 与分轨人声做成 **2.0 音乐电路生成器** + **3.0 组件脚本（歌词 UI / 人声播放 / 总控 / 自动寻路 / 走路跟随）**。
 
-本版已并入 **迷你世界 3.0 官方 API 1.54 资料（v1.2.7）** 的使用规则：所有 3.0 接口必须查资料核实、避开 🟡/🔴 权限接口、采用 `propertys + openFnArgs` 组件结构。
+当前版本 **v1.1.0（China-X 复盘版）**：并入 3.0 官方 API 1.54 资料规则，以及 China-X 实战经验（钢琴按音域拆三组、抬高侧组+玻璃走道、有地板走路寻路、启动分阶段与朝向自动识别、按钮专属绑定、分段就近铺装）。完整增量见 [CHANGELOG.md](CHANGELOG.md) 与 [references/lessons-china-x.md](references/lessons-china-x.md)。
 
 ## 能力
 
-- MIDI → 0.1 秒网格音符块数据（`blocks_<Name>.lua`）。
-- 2.0 单文件电路生成器：6 组乐器分侧向摆放、单一 415 开关总线、超长电线自动加延时器续电并补偿同步。
-- 3.0 组件脚本：702/703 进度探测歌词、UI 总控放/拆 415、`Player:PlayMusic` 播放人声、沿主旋律自动寻路、播放时临时飞行/加速；运镜默认关闭。
+- MIDI → 0.1 秒网格音符块数据（`blocks_<Name>.lua`）；支持多分轨 MIDI、中文轨名、单条钢琴轨按音域拆贝斯/和弦/主旋律。
+- 2.0 单文件电路生成器：6 组乐器分侧向摆放、单一 415 开关总线、超长电线自动加延时器续电并补偿同步；可选抬高非主旋律组 `dy=4` + 仅主旋律走道铺透明玻璃；附属门楼/亭子/山花分段就近生成；`y` 前先传送到开关位。
+- 3.0 组件脚本：702/703 进度探测歌词、UI 总控放/拆 415、`Player:PlayMusic` 播放人声、沿主旋律走道**走路**自动寻路（无地板可选飞行）、播放时动态调速；启动时传送起点等区块加载、自动识别真实原点/朝向、按钮专属绑定 + 通用兜底 + 去重；运镜默认关闭。
 - 官方 API 查表与合规清单：只使用 `assets/official_api_1.54/` 中真实存在的接口与枚举。
 
 ## 仓库结构
 
 ```text
 .
+├── CHANGELOG.md                     # 版本变更记录
 ├── SKILL.md                         # Skill 主说明（AI 入口）
 ├── README.md                        # 人类使用说明
 ├── references/
 │   ├── input-format.md              # 用户必须提供什么、AI 必须反问什么
-│   ├── official-api-1.54.md         # 官方 API 1.54 使用规则、组件结构
+│   ├── official-api-1.54.md         # 官方 API 1.54 使用规则、组件结构、按钮绑定
 │   ├── miniworld-api.md             # 已核实接口、方块 ID、权限结论
-│   ├── architecture.md              # 数据编码、布局算法、歌词/寻路实现
+│   ├── architecture.md              # 数据编码、布局算法、走路寻路/按钮/启动实现
 │   ├── troubleshooting.md           # 症状 → 原因 → 修复
+│   ├── lessons-china-x.md           # China-X 实战复盘与验证清单
 │   └── prompt-template.md           # 标准提示词与交付模板
 ├── scripts/
-│   ├── midi2lua.py                  # MIDI 解析与谱面事件
-│   ├── midi2blocks.py               # MIDI → 音符块数据
+│   ├── midi2lua.py                  # MIDI 解析、中文轨名、音域拆分、鼓映射
+│   ├── midi2blocks.py               # 多 MIDI → 音符块数据（0.1s 网格）
 │   └── build.py                     # 数据 + 布局注入模板，产出单文件脚本
 └── assets/
     ├── official_api_1.54/           # 3.0 接口总表 / 函数库 / 权限库
-    └── reference/                   # 脱敏 Lua 参考模板 + 共享布局
+    └── reference/                   # 脱敏 Lua 参考模板 + 共享布局 + 组件骨架
 ```
 
 ## 安装为 Skill
@@ -56,7 +58,7 @@ git clone https://github.com/ShiguangMeng/MiniCircuitMusic-Skill.git ~/.trae-cn/
 | 3.0 按钮 | 总控按钮 ID、人声按钮 ID | 两个按钮分别控制总播放/停止、人声开关 |
 | 人声资源 | 3.0 导入人声后的音乐资源 ID | 官方类型为 string，形如 `s_...`；脚本兼容数字兜底 |
 | 播放参数 | 人声音量、循环、启动延迟 | 默认音量 100（可按需调）、不循环、延迟 0.05s |
-| 可选功能 | 自动寻路、临时飞行加速、运镜 | 默认寻路开、加速开、运镜关 |
+| 可选功能 | 自动寻路（走路/飞行）、是否播放时调速、运镜 | 默认寻路开（有地板时走路跟随）、播放调速开、运镜关 |
 
 完整格式见 [references/input-format.md](references/input-format.md)。
 
@@ -77,20 +79,21 @@ git clone https://github.com/ShiguangMeng/MiniCircuitMusic-Skill.git ~/.trae-cn/
 1. 3.0 地图建好歌词界面：英文文本、中文文本、总控按钮、人声按钮。
 2. 把 `ugc3_UI_<Name>.lua` 粘贴到该界面的「界面内脚本」；新脚本必须包含 `Script.propertys` 与 `Script.openFnArgs`，接口只能来自 `assets/official_api_1.54/`。
 3. 在组件配置面板填写：
-   - `UI_ID / UI_EN / UI_ZH / BTN_PLAY / BTN_VOCAL`
-   - `originX / originY / originZ / circuitDir`（2.0 的 `r` 输出）
+   - `UI_ID / UI_EN / UI_ZH / BTN_PLAY / BTN_VOCAL`（无歌词/人声时可省略歌词相关）
+   - `originX / originY / originZ / circuitDir`（2.0 的 `r` 输出；旧组件可能残留旧值，务必核对）
    - `VOCAL_MUSIC_ID`、`VOCAL_VOLUME`、`VOCAL_START_DELAY_SEC`
-   - 自动寻路、临时飞行加速、运镜开关
-4. 打开界面点总控：放 415 启动电路 + 播放人声 + 自动寻路；再点一次停止并拆 415。
+   - 自动寻路、播放时调速、运镜开关；`flyHeight` 显示为行走高度（地板表面），默认 4
+4. 打开界面点总控：传送到起点（约 0.2s 等区块加载与自动识别朝向）→ 放 415 启动电路 + 播放人声 + 开始走路跟随；再点一次停止并拆 415。
 5. 人声按钮只控制人声；每次重新点总控会强制恢复人声开启。
 
 ### 3. 实机验证顺序
 
-1. 核对 415 开关位是否等于 `origin + 布局推算坐标`。
-2. 看调试输出：按钮命中、415 放置成功/失败、人声播放成功/失败原因。
+1. 核对 415 开关位是否等于 `origin + 布局推算坐标`（聊天框会打印实际放置坐标）。
+2. 看调试输出：按钮命中（专属绑定/实际 uielement）、自动识别的原点与朝向、415 放置坐标与朝向。
 3. 检查歌词是否随电路推进；人声偏快调大 `VOCAL_START_DELAY_SEC`，偏慢调小（当前 0.05，可到 0）。
-4. 检查玩家是否沿主旋律正上方飞行；若提示自动寻路未生效，UI 内脚本可能限制 `Actor:SetPosition`，需迁到 3.0 世界脚本。
-5. 运镜保持 `cameraOn=false`。
+4. 检查玩家是否沿主旋律走道走路跟随；若提示自动寻路未生效，UI 内脚本可能限制 `Actor:SetPosition`，需迁到 3.0 世界脚本。
+5. 检查起点门楼、终点亭、终点门楼、山花是否生成完整；若缺，确认用的是 `g` 而不是 `g0`。
+6. 运镜保持 `cameraOn=false`。
 
 ## 官方 API 1.54 使用规则
 
@@ -106,18 +109,23 @@ git clone https://github.com/ShiguangMeng/MiniCircuitMusic-Skill.git ~/.trae-cn/
 
 ## 常见问题
 
-见 [references/troubleshooting.md](references/troubleshooting.md)。高频结论：
+见 [references/troubleshooting.md](references/troubleshooting.md) 与 [references/lessons-china-x.md](references/lessons-china-x.md)。高频结论：
 
+- **只生成了电路那段走廊，门楼/亭子没生成**：远处区块未加载，远端结构被放在第 1 段写入失败。改为按分段就近铺（起点第 1/2 段、终点倒数 3 段），并用 `g`（不要用 `g0`）。
+- **点击按钮提示“点击了未绑定元件”**：用 `AddTriggerEvent(UIButtonClick, fn, elementId)` 专属绑定 + 通用匹配兜底 + `trimStr`；日志会同时打印实际 `event.uielement` 与属性里填的 ID；改完属性需重载组件/重进地图。
+- **看不到 415/不播放**：人不在起点时写远处 415 会失败，且旧组件可能残留旧朝向/旧原点。3.0 启动需先传送到起点、等待区块加载、采样 PROBES 自动识别原点与朝向后再放 415，并打印 415 坐标；2.0 的 `y` 也要先传送。
+- **有地板还要走路**：自动寻路用 `MoveType.Walking` + `WalkSpeed/RunSpeed`，只在开始/识别时设置一次；停止恢复默认速度并保持走路，不再保留飞行属性。
 - **人声不响**：`musicId` 按官方类型传 string，脚本会依次尝试原始值、数字字符串、数字；检查资源 ID 是否为 3.0 人声音乐资源。
 - **人声偏慢/偏快**：调 `VOCAL_START_DELAY_SEC`（当前 0.05；偏慢改 0，偏快调大）。
 - **歌词不对**：歌词时间必须按实际导入的人声 WAV 校准；探测点瞬时读不到不会立刻停播。
-- **主旋律高潮少音/不和谐**：不要用 695 data7；超过行 47 的音整八度下折，同 tick 撞音再降八度。
+- **主旋律高潮少音/不和谐**：不要用 695 data7；超过行 47 的音整八度下折，同 tick 撞音再降八度；单条钢琴轨按音域拆三组并核对 `folded`。
 - **电线不传电**：蓝色星能线单段 ≤10 格，超长加延时器；总线续电要在组链扣 tick 补偿。
 - **镜头转圈/飞出地图**：运镜已关闭；`RotateCamera` 是相对旋转，`SetCameraPosTransformTo` 位置是世界坐标。
 - **组件编译报错“定义的表中不能有非函数字段”**：组件表只保留 `propertys`、`openFnArgs` 和函数；初始化移到 `OnStart`。
 
 ## 声明
 
-- 参考实现来自《Call your name》地图制作经验，已脱敏移除歌曲数据、歌词、地图坐标与个人资源 ID。
+- 参考实现来自《Call your name》《China X》两张地图的制作经验，已脱敏移除歌曲数据、歌词、地图坐标与个人资源 ID。
 - 仓库不包含音频、MIDI、完整歌词或游戏地图存档。
 - 官方 API 资料来自用户提供的《迷你世界API大全 v1.2.7》，仅供开发查阅；接口行为以你当前编辑器版本为准，未核实项标【待确认】。
+- 上传到第三方技能市场（如 Agensi）前，请先确认平台规则与官方 API 资料再分发权限；详见 `references/lessons-china-x.md` 的交付注意事项。
