@@ -115,4 +115,4 @@ description: Build MiniWorld 2.0 music-block circuit generators and 3.0 UI lyric
 - `references/lessons-china-x.md`：China-X 实战复盘（音域拆分、抬高组+玻璃走道、走路寻路、启动传送与自动识别、按钮专属绑定、分段就近铺装、审美与验证清单）。
 - `references/prompt-template.md`：可直接复制的用户提示词模板与 AI 回复模板。
 - `assets/official_api_1.54/`：内置 3.0 官方接口总表、函数库、权限库。
-- `assets/reference/`：脱敏后的 2.0/3.0 参考模板、共享布局实现，以及符合 1.54 结构的 `ugc3_component_skeleton.lua` 组件骨架（propertys + openFnArgs）。
+- `assets/reference/`：`circuit_shared.lua`（2.0/3.0 共享布局实现）与 `ugc3_component_skeleton.lua`（符合 1.54 结构的组件骨架）；旧版非组件结构的 2.0/3.0 模板已移除。

@@ -2,7 +2,7 @@
 
 迷你世界音乐地图制作 Skill：把 MIDI 与分轨人声做成 **2.0 音乐电路生成器** + **3.0 组件脚本（歌词 UI / 人声播放 / 总控 / 自动寻路 / 走路跟随）**。
 
-当前版本 **v1.1.0（China-X 复盘版）**：并入 3.0 官方 API 1.54 资料规则，以及 China-X 实战经验（钢琴按音域拆三组、抬高侧组+玻璃走道、有地板走路寻路、启动分阶段与朝向自动识别、按钮专属绑定、分段就近铺装）。完整增量见 [CHANGELOG.md](CHANGELOG.md) 与 [references/lessons-china-x.md](references/lessons-china-x.md)。
+当前版本 **v1.1.1（China-X 复盘版）**：并入 3.0 官方 API 1.54 资料规则，以及 China-X 实战经验（钢琴按音域拆三组、抬高侧组+玻璃走道、有地板走路寻路、启动分阶段与朝向自动识别、按钮专属绑定、分段就近铺装）。完整增量见 [CHANGELOG.md](CHANGELOG.md) 与 [references/lessons-china-x.md](references/lessons-china-x.md)。本项目采用 [MIT 许可证](LICENSE)。
 
 ## 能力
 
@@ -16,6 +16,7 @@
 ```text
 .
 ├── CHANGELOG.md                     # 版本变更记录
+├── LICENSE                          # MIT 许可证
 ├── SKILL.md                         # Skill 主说明（AI 入口）
 ├── README.md                        # 人类使用说明
 ├── references/
@@ -32,7 +33,7 @@
 │   └── build.py                     # 数据 + 布局注入模板，产出单文件脚本
 └── assets/
     ├── official_api_1.54/           # 3.0 接口总表 / 函数库 / 权限库
-    └── reference/                   # 脱敏 Lua 参考模板 + 共享布局 + 组件骨架
+    └── reference/                   # 共享布局实现 + 1.54 组件骨架（旧模板已移除）
 ```
 
 ## 安装为 Skill
@@ -67,7 +68,7 @@ git clone https://github.com/ShiguangMeng/MiniCircuitMusic-Skill.git ~/.trae-cn/
 ### 1. 生成 2.0 电路
 
 1. `python scripts/midi2blocks.py <song.mid> <Name>` 生成 `blocks_<Name>.lua`。
-2. 准备 `miniworld/src/circuit_<Name>.lua`、`ugc2_MusicBlocks_<Name>.tpl.lua`、`ugc3_UI_<Name>.tpl.lua`（可基于 `assets/reference/` 模板改）。
+2. 准备 `miniworld/src/circuit_<Name>.lua`、`ugc2_MusicBlocks_<Name>.tpl.lua`、`ugc3_UI_<Name>.tpl.lua`（参考 `assets/reference/circuit_shared.lua` 与 `ugc3_component_skeleton.lua`，按 1.54 组件规则编写）。
 3. 运行 `python scripts/build.py <Name>`，得到：
    - `miniworld/ugc2_MusicBlocks_<Name>.lua`
    - `miniworld/ugc3_UI_<Name>.lua`
@@ -103,9 +104,9 @@ git clone https://github.com/ShiguangMeng/MiniCircuitMusic-Skill.git ~/.trae-cn/
 - 3.0 脚本必须按组件结构：`local Script = {}` + `Script.propertys` + `Script.openFnArgs` + 生命周期回调；组件表除这两个字段外只能放函数；初始化放 `OnStart`。
 - 详见 [references/official-api-1.54.md](references/official-api-1.54.md)。
 
-### 关于参考模板
+### 关于参考文件
 
-`assets/reference/` 是 1.54 资料到手前的可运行参考实现，逻辑完整但尚未重构为 `propertys + openFnArgs` 组件结构，且使用了带内部权限标注的 `Block:SetBlockAll`。新生成或修改脚本时必须先按 `references/official-api-1.54.md` 做组件结构迁移与权限替换；`assets/reference/ugc3_component_skeleton.lua` 提供符合 1.54 规则的组件骨架（propertys + openFnArgs）。
+`assets/reference/` 仅保留 `circuit_shared.lua`（2.0/3.0 共享布局参考实现）和 `ugc3_component_skeleton.lua`（符合 1.54 规则的组件骨架：`propertys + openFnArgs` + 按钮专属绑定/走路寻路注释）。旧版非 1.54 结构的 `ugc2_MusicBlocks.tpl.lua`、`ugc3_UI.tpl.lua` 已移除，避免误粘贴不合规模板；生成或修改脚本时按 `references/official-api-1.54.md` 与 `references/lessons-china-x.md` 编写。
 
 ## 常见问题
 
@@ -129,3 +130,4 @@ git clone https://github.com/ShiguangMeng/MiniCircuitMusic-Skill.git ~/.trae-cn/
 - 仓库不包含音频、MIDI、完整歌词或游戏地图存档。
 - 官方 API 资料来自用户提供的《迷你世界API大全 v1.2.7》，仅供开发查阅；接口行为以你当前编辑器版本为准，未核实项标【待确认】。
 - 上传到第三方技能市场（如 Agensi）前，请先确认平台规则与官方 API 资料再分发权限；详见 `references/lessons-china-x.md` 的交付注意事项。
+- 本仓库代码与文档采用 MIT License，详见 [LICENSE](LICENSE)。

@@ -115,4 +115,4 @@ return Script
 
 ## 与旧版脚本的差异
 
-本项目 `assets/reference/ugc3_UI.tpl.lua` 是 1.54 资料到手前的可运行参考实现，逻辑完整但**尚未重构为 `Script.propertys + Script.openFnArgs` 结构**，且使用了带内部权限标注的 `Block:SetBlockAll`。新生成或修改 3.0 脚本时必须按本页规则先做组件结构迁移，再交付。
+旧版非组件结构的参考模板（1.54 资料到手前、使用内部权限 `Block:SetBlockAll` 的版本）已从仓库移除；请以 `assets/reference/ugc3_component_skeleton.lua` 为组件结构骨架，并严格按本页规则编写或迁移 3.0 脚本。

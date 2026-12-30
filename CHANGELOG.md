@@ -1,5 +1,11 @@
 # 更新日志
 
+## v1.1.1
+
+- 新增 MIT License（`LICENSE`）。
+- 移除 `assets/reference/ugc2_MusicBlocks.tpl.lua`、`assets/reference/ugc3_UI.tpl.lua` 两份旧版非 1.54 结构参考模板，仅保留 `circuit_shared.lua` 与 `ugc3_component_skeleton.lua`。
+- 更新 README / SKILL / 参考文档中对应说明，避免误粘贴不合规模板。
+
 ## v1.1.0（China-X 复盘版）
 
 ### 新增经验文档

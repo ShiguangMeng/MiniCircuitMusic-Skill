@@ -70,7 +70,7 @@
 | `PlayMusic` 不认数字 ID 或报类型错误 | 官方签名 `musicId:string` | 优先传原始字符串；脚本保留数字兜底但以资料为准 |
 | 查到 `Block:GetBlockID` 返回多个值导致判断错 | 总表 `GetBlockID(x,y,z,worldId)` 直接返回 `id:number` | 按单返回值使用；不要写 `local r,id = Block:GetBlockID(...)` |
 | 3.0 接口与 2.0 混淆 | 3.0 大写开头、2.0 小写开头 | 2.0 逻辑只留在 2.0 脚本；3.0 只查 1.54 资料 |
-| 旧参考模板直接粘贴后不符合组件结构 | 参考模板是 1.54 资料到手前的版本 | 先按 `references/official-api-1.54.md` 加 `propertys/openFnArgs` 并替换内部权限接口，再交付 |
+| 照抄旧资料后不符合组件结构 | 旧版非 1.54 结构模板已移除，不能用旧写法 | 以 `assets/reference/ugc3_component_skeleton.lua` 为骨架，按 `references/official-api-1.54.md` 加 `propertys/openFnArgs` 并替换内部权限接口 |
 | 改脚本 `propertys.default` 后旧组件还是旧值 | 编辑器组件实例已保存旧属性值，不随脚本默认值覆盖 | 交付说明列出必须手动核对的属性；脚本启动日志打印生效值；必要时自动识别并提示同步修改 |
 | `AddTriggerEvent` 带第 3 参报错/不生效 | 版本不支持 elementid 过滤或参数写错 | 已用 `SafeCall` 包住专属绑定，保留通用 `uielement` 匹配兜底；看日志 `AddTriggerEventBound 失败` |
 | 按钮填错元件 ID | 把容器 ID 或按钮上的文字子元件 ID 当成按钮 ID | 看未绑定日志里实际 `uielement`，把方括号里的真实元件 ID 填回属性 |

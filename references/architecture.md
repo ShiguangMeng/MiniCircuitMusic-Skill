@@ -181,7 +181,7 @@ Blocks.DATA = [[...]]      -- 6 字符/事件
 - `local Script = {}`；`Script.propertys` 声明配置面板属性；`Script.openFnArgs` 声明开放给触发器/其他组件的函数指令。
 - 组件表除 `propertys`/`openFnArgs` 外只能放函数；所有数据初始化在 `OnStart` 中完成；函数与变量用 `local`。
 - 常规开发优先 ✅/🟢 接口；🟡 权限不足不用；🔴 内部 API（如权限表中标注特殊脚本文件的 `SetBlockAll`）不用，改用 🟢 的 `CreateBlock/ReplaceBlock/DestroyBlock`。
-- 旧参考模板尚未完成该迁移，新脚本必须直接按组件结构生成。
+- 旧版非组件结构的参考模板已移除；新脚本必须直接按 1.54 组件结构生成（参考 `assets/reference/ugc3_component_skeleton.lua`）。
 
 ## 6. 构建
 
